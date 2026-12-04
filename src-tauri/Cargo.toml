@@ -1,6 +1,6 @@
 [package]
 name = "claude-usage"
-version = "2.1.5"
+version = "2.2.0"
 edition = "2021"
 rust-version = "1.77.2"
 
@@ -19,3 +19,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "nat
 tokio = { version = "1", features = ["full"] }
 dirs = "5"
 chrono = "0.4"
+sha2 = "0.10"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ab_glyph = "0.2"
