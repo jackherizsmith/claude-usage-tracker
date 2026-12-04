@@ -32,7 +32,7 @@ Download the latest release from [Releases](https://github.com/jackherizsmith/cl
 
 ### macOS (Intel)
 
-Same as above, but download `Claude.Usage_*_x86_64.dmg`.
+Same as above, but download `Claude.Usage_*_x64.dmg`.
 
 ### Windows
 
