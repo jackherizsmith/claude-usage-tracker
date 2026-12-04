@@ -72,7 +72,7 @@ jobs:
             | macOS (Apple Silicon) | `Claude.Usage_*_aarch64.dmg` |
             | macOS (Intel) | `Claude.Usage_*_x64.dmg` |
             | Windows | `Claude.Usage_*_x64-setup.exe` |
-            | Linux | `claude-usage_*_amd64.AppImage` |
+            | Linux | `Claude.Usage_*_amd64.AppImage` |
 
             **macOS** — after installing, remove the quarantine flag:
             ```
@@ -83,7 +83,7 @@ jobs:
 
             **Linux** — make the AppImage executable then run it:
             ```
-            chmod +x claude-usage_*.AppImage && ./claude-usage_*.AppImage
+            chmod +x Claude.Usage_*.AppImage && ./Claude.Usage_*.AppImage
             ```
 
             Requires [Claude Code](https://claude.ai/code) to be installed and signed in.

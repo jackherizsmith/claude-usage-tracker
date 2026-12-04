@@ -141,6 +141,20 @@
     .badge-allowed_warning { background: rgba(255,159,10,0.18); color: #ff9f0a; }
     .badge-throttled       { background: rgba(255,69,58,0.18);  color: #ff453a; }
 
+    .account-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #ebebf5aa;
+      padding: 6px 2px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .account-label:first-child { padding-top: 0; }
+    .account-short { color: #ebebf544; font-weight: 500; }
+
+    .account-tabs { margin-bottom: 10px; width: fit-content; }
+
     .fallback-note {
       font-size: 11px;
       color: #ebebf544;
@@ -342,6 +356,7 @@
           <button class="range-tab" data-days="30">30d</button>
         </div>
       </div>
+      <div class="range-tabs account-tabs" id="account-tabs" style="display:none"></div>
       <div id="charts-root">
         <div class="analytics-spinner">Loading…</div>
       </div>
@@ -366,6 +381,8 @@
     let showAnalytics = false
     let analyticsLoaded = false
     let allBranches = []
+    let accounts = []
+    let selectedAccountId = null
     const charts = {}
     const BRANCH_EXCLUDE = new Set(['main', 'master', 'develop', 'HEAD', 'unknown'])
 
@@ -436,29 +453,50 @@
         </div>`
     }
 
-    function renderLimits(data) {
+    function accountHtml(entry, isMulti) {
+      const { account, usage } = entry
+      const header = isMulti
+        ? `<div class="account-label"><span>${account.email ?? account.id}</span><span class="account-short">${account.short}</span></div>`
+        : ''
+      const error = usage.error ? `<div class="error-box">${usage.error}</div>` : ''
+      const fallback = usage.fallback?.available
+        ? `<div class="fallback-note">Fallback available · ${usage.fallback.pct}% capacity</div>` : ''
+      return `
+        ${header}
+        ${error}
+        ${cardHtml('Session · 5h',      usage.session?.pct, usage.session?.resetAt, usage.session?.status)}
+        ${cardHtml('Weekly · 7d',       usage.weekly?.pct,  usage.weekly?.resetAt,  usage.weekly?.status)}
+        ${cardHtml('Overage · billing', usage.overage?.pct, usage.overage?.resetAt, usage.overage?.status)}
+        ${fallback}`
+    }
+
+    function renderLimits(list) {
       const root = document.getElementById('limits-root')
-      if (!data) { root.innerHTML = '<div class="spinner">Loading…</div>'; return }
+      if (!list?.length) { root.innerHTML = '<div class="spinner">Loading…</div>'; return }
 
-      if (data.error && !data.session) {
-        root.innerHTML = `
-          <div class="error-box">${data.error}</div>
-          <div class="footer"><button class="quit-btn" onclick="invoke('quit')">Quit</button></div>`
-        return
-      }
-
-      lastUpdatedAt = data.updatedAt
-      document.getElementById('updated-label').textContent = fmtUpdated(data.updatedAt)
-
-      const fallback = data.fallback?.available
-        ? `<div class="fallback-note">Fallback available · ${data.fallback.pct}% capacity</div>` : ''
+      const isMulti = list.length > 1
+      lastUpdatedAt = list.map(e => e.usage.updatedAt).sort().at(-1)
+      document.getElementById('updated-label').textContent = fmtUpdated(lastUpdatedAt)
 
       root.innerHTML = `
-        ${cardHtml('Session · 5h',      data.session?.pct, data.session?.resetAt, data.session?.status)}
-        ${cardHtml('Weekly · 7d',       data.weekly?.pct,  data.weekly?.resetAt,  data.weekly?.status)}
-        ${cardHtml('Overage · billing', data.overage?.pct, data.overage?.resetAt, data.overage?.status)}
-        ${fallback}
+        ${list.map(e => accountHtml(e, isMulti)).join('')}
         <div class="footer"><button class="quit-btn" onclick="invoke('quit')">Quit</button></div>`
+
+      const previousIds = accounts.map(a => a.id).join()
+      accounts = list.map(e => e.account)
+      if (!accounts.some(a => a.id === selectedAccountId)) selectedAccountId = accounts[0].id
+      if (accounts.map(a => a.id).join() !== previousIds) {
+        renderAccountTabs()
+        if (showAnalytics) loadAnalytics(currentDays)
+      }
+    }
+
+    function renderAccountTabs() {
+      const tabs = document.getElementById('account-tabs')
+      tabs.style.display = accounts.length > 1 ? '' : 'none'
+      tabs.innerHTML = accounts.map(a =>
+        `<button class="range-tab ${a.id === selectedAccountId ? 'active' : ''}" data-id="${a.id}">${a.email ?? a.short}</button>`
+      ).join('')
     }
 
     // ---- Charts ----
@@ -706,14 +744,18 @@
     // ---- Load ----
     async function loadLimits() {
       try { renderLimits(await invoke('get_usage')) }
-      catch (e) { renderLimits({ error: e.message || String(e) }) }
+      catch (e) { document.getElementById('limits-root').innerHTML = `<div class="error-box">${e.message || String(e)}</div>` }
       fitWindow()
     }
 
     async function loadAnalytics(days) {
-      document.getElementById('charts-root').innerHTML = '<div class="analytics-spinner">Loading…</div>'
-      try { renderAnalytics(await invoke('get_analytics', { days }), days) }
+      if (!selectedAccountId) return
+      const chartsRoot = document.getElementById('charts-root')
+      chartsRoot.style.minHeight = chartsRoot.offsetHeight + 'px'
+      chartsRoot.innerHTML = '<div class="analytics-spinner">Loading…</div>'
+      try { renderAnalytics(await invoke('get_analytics', { accountId: selectedAccountId, days }), days) }
       catch (e) { document.getElementById('charts-root').innerHTML = `<div class="analytics-spinner">Error: ${e.message || String(e)}</div>` }
+      document.getElementById('charts-root').style.minHeight = ''
       fitWindow(100) // slight delay for chart boxes to settle
     }
 
@@ -725,6 +767,14 @@
       btn.classList.add('active')
       currentDays = parseInt(btn.dataset.days)
       analyticsLoaded = false
+      loadAnalytics(currentDays)
+    })
+
+    document.getElementById('account-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('.range-tab')
+      if (!btn || btn.dataset.id === selectedAccountId) return
+      selectedAccountId = btn.dataset.id
+      renderAccountTabs()
       loadAnalytics(currentDays)
     })
 

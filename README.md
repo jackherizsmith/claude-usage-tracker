@@ -7,9 +7,10 @@ macOS, Windows, and Linux menu bar / system tray app that shows your Claude Code
 - **Session (5h)** — current utilisation % and time until reset
 - **Weekly (7d)** — weekly utilisation % and time until reset
 - **Overage** — billing-cycle overage if you have a cap configured
-- **Analytics** (toggle) — local breakdown of token usage by project, branch, time of day, tool use, and skills — for the last 24h, 7d, or 30d
+- **Analytics** (toggle) — local breakdown of token usage by project, branch, time of day, tool use, and skills — for the last 24h, 7d, or 30d, per account
+- **Multiple accounts** — every signed-in Claude Code account on the machine, each with its own limits and analytics
 
-On macOS the menu bar title shows `47% (70%)` — session % and weekly % at a glance. On Windows and Linux usage is visible in the popup window.
+On macOS the menu bar shows a pill per account: the account's initial, then a ring marked **5** (session) and a ring marked **7** (weekly). Each ring fills clockwise with usage and turns green → yellow → orange → red as it nears 100%. Hover for exact percentages. On Windows and Linux usage is visible in the popup window.
 
 ## Requirements
 
@@ -31,7 +32,7 @@ Download the latest release from [Releases](https://github.com/jackherizsmith/cl
 
 ### macOS (Intel)
 
-Same as above, but download `Claude.Usage_*_x86_64.dmg`.
+Same as above, but download `Claude.Usage_*_x64.dmg`.
 
 ### Windows
 
@@ -43,11 +44,11 @@ The app appears in the system tray (bottom-right of the taskbar). Click the icon
 
 ### Linux
 
-1. Download `claude-usage_*_amd64.AppImage`
+1. Download `Claude.Usage_*_amd64.AppImage`
 2. Make it executable and run:
    ```
-   chmod +x claude-usage_*.AppImage
-   ./claude-usage_*.AppImage
+   chmod +x Claude.Usage_*.AppImage
+   ./Claude.Usage_*.AppImage
    ```
 
 The app appears in the system tray. Click the icon to open the popup.
@@ -66,7 +67,11 @@ The app reads your OAuth token from the same place Claude Code stores it:
 | Windows | `%USERPROFILE%\.claude\.credentials.json` |
 | Linux | `~/.claude/.credentials.json` |
 
-It then makes a minimal API call to Anthropic and reads the rate-limit response headers. No data leaves your machine beyond that single API call.
+### Multiple accounts
+
+Running a second account with `CLAUDE_CONFIG_DIR` (e.g. `CLAUDE_CONFIG_DIR=~/.claude-work claude`) is picked up automatically. The app checks the default `~/.claude` plus every `~/.claude*` folder in your home directory (and `$CLAUDE_CONFIG_DIR` if set), and shows each one that has a signed-in token. On macOS, Claude Code stores a non-default config dir's token under `Claude Code-credentials-<first 8 hex of sha256(config dir path)>`; elsewhere it's `<config dir>/.credentials.json`. Account emails come from `.claude.json` (`~/.claude.json` for the default account, `<config dir>/.claude.json` otherwise).
+
+For each account it then makes a minimal API call to Anthropic and reads the rate-limit response headers. No data leaves your machine beyond that one API call per account.
 
 ## Build from source
 
