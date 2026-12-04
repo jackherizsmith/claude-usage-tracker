@@ -44,11 +44,11 @@ The app appears in the system tray (bottom-right of the taskbar). Click the icon
 
 ### Linux
 
-1. Download `claude-usage_*_amd64.AppImage`
+1. Download `Claude.Usage_*_amd64.AppImage`
 2. Make it executable and run:
    ```
-   chmod +x claude-usage_*.AppImage
-   ./claude-usage_*.AppImage
+   chmod +x Claude.Usage_*.AppImage
+   ./Claude.Usage_*.AppImage
    ```
 
 The app appears in the system tray. Click the icon to open the popup.
